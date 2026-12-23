@@ -1,27 +1,32 @@
-# ML Test Task
+# Image OCR and seasonal forecasting
 
-Тестовое задание из 3 частей: OCR номеров (машин и контейнеров), прогноз временного ряда и API-эндпоинт.
+This FastAPI demo handles two tasks through `POST /predict`. An image takes precedence over a numeric series.
 
-## Что сделано
+## Data and approach
 
-- **`plate_ocr.py`** — класс `PlateOCR`: YOLO детектит автомобильный номер и EasyOCR читает его; для контейнеров — EasyOCR + regex по стандарту ISO 6346 (`[A-Z]{4}\d{7}`).
-- **`forecast.py`** — синтетический ряд из 30 точек (тренд + недельная сезонность + шум), прогноз на 5 точек вперёд через `LinearRegression` с sin/cos фичами.
-- **`main.py`** — FastAPI с одним эндпоинтом `POST /predict`: принимает либо картинку, либо список чисел, возвращает JSON. Корень `/` редиректит на `/docs`.
+[PlateOCR](plate_ocr.py) crops the first YOLO detection and reads it with EasyOCR. If that produces no text, the fallback searches the full image for four letters and seven digits. It checks the format only. The [forecast](forecast.py) fits a trend and weekly sine and cosine terms to 30 simulated days. The API accepts at least seven observations and returns five estimates.
 
-## Запуск
+## Example output
+
+The repository includes three vehicle images and one container image. They illustrate the workflow without establishing recognition accuracy. The chart shows an extrapolation from synthetic data.
+
+![Synthetic daily history and five forecast points](forecast.png)
+
+## Run locally
+
+For the forecast alone, use a fresh Python environment and run the following from the root. The script regenerates `forecast.png`.
 
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+python -m pip install numpy matplotlib scikit-learn
+python forecast.py
+```
+
+For OCR and the API, use Python 3.12 with compatible PyTorch wheels. Verify the source of `license_plate_detector.pt` before loading it. EasyOCR requests GPU acceleration and may download recognition weights at first use.
+
+```bash
+python -m pip install -r requirements.txt
+python plate_ocr.py
 python main.py
 ```
 
-Открыть `http://127.0.0.1:5000/docs` для интерактивного теста.
-
-## Примеры
-
-```bash
-curl -X POST http://127.0.0.1:5000/predict -F "image=@images/container_1.jpg"
-# {"task": "ocr", "type": "container", "number": ["KBRU1520362"]}
-```
+Open http://127.0.0.1:5000/docs and submit a sample image. The API initializes the detector at startup, even for forecasts. Use sample files locally because temporary uploads persist on disk.
