@@ -3,10 +3,16 @@ import numpy as np
 from fastapi import FastAPI, UploadFile, File
 from fastapi.responses import RedirectResponse
 from sklearn.linear_model import LinearRegression
-from plate_ocr import PlateOCR
+from functools import lru_cache
+from pathlib import Path
 
 app = FastAPI()
-ocr = PlateOCR()
+
+
+@lru_cache(maxsize=1)
+def get_reader():
+    from plate_ocr import PlateOCR
+    return PlateOCR()
 
 
 def _features(d: np.ndarray) -> np.ndarray:
@@ -23,9 +29,10 @@ async def predict(
     image: UploadFile | None = File(None), series: list[float] | None = None
 ):
     if image is not None:
-        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
-            tmp.write(await image.read())
-            result = ocr(tmp.name)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "upload.jpg"
+            path.write_bytes(await image.read())
+            result = get_reader()(str(path))
         if not result:
             return {"task": "ocr", "result": None}
         kind, number = result

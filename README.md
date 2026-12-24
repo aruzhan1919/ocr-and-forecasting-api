@@ -1,6 +1,8 @@
 # Image OCR and seasonal forecasting
 
-This FastAPI demo handles two tasks through `POST /predict`. An image takes precedence over a numeric series.
+For image recognition, see the [standalone license plate API](https://github.com/aruzhan1919/license-plate-recognition-api) with a Dockerfile and evaluation script.
+
+This original FastAPI demo handles two tasks through `POST /predict`. An image takes precedence over a numeric series.
 
 ## Data and approach
 
@@ -29,4 +31,4 @@ python plate_ocr.py
 python main.py
 ```
 
-Open http://127.0.0.1:5000/docs and submit a sample image. The API initializes the detector at startup, even for forecasts. Use sample files locally because temporary uploads persist on disk.
+Open http://127.0.0.1:5000/docs and submit a sample image. The original endpoint loads the detector on the first image request and removes temporary uploads after processing. Forecasts run independently of the detector.
